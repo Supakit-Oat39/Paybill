@@ -112,7 +112,33 @@ test('ช่องทางรับเงิน: กรอกผิดแจ้
   assert.match(await sheet().locator('#payment-err').textContent(), /10 หลัก/);
 
   await page.fill('#pay-promptpay', '0812345678');
-  await sheet().locator('#pay-bank').selectOption('กสิกรไทย');
+  // dropdown ของเราเอง: ไม่ใช่ <select> ของเบราว์เซอร์ และใช้คีย์บอร์ดได้
+  assert.equal(await sheet().locator('select').count(), 0);
+  await sheet().locator('#pay-bank-btn').focus();
+  await page.keyboard.press('ArrowDown');
+  await page.locator('.picker [role=listbox]').waitFor();
+  // Esc ปิดแค่ dropdown ไม่เปลี่ยนค่า และแผงข้างใต้ยังเปิดอยู่
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.picker').count(), 0);
+  assert.equal(await page.locator('.sheet.is-open').count(), 1);
+  assert.equal(await sheet().locator('#pay-bank').inputValue(), '');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'pay-bank-btn');
+  // พิมพ์เพื่อกระโดด แล้ว Enter เลือก
+  await page.keyboard.press('ArrowDown');
+  // keyboard.type ของ Playwright ไม่ส่ง keydown สำหรับอักษรไทย จึงยิง keydown เองเหมือนคีย์บอร์ดไทยจริง
+  await page.locator('.picker [role=listbox]').evaluate((el) => {
+    for (const key of 'กสิ') el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  });
+  assert.equal(await page.locator('.picker__opt.is-active').textContent(), 'กสิกรไทย');
+  await page.keyboard.press('Enter');
+  assert.equal(await sheet().locator('#pay-bank').inputValue(), 'กสิกรไทย');
+  assert.match(await sheet().locator('#pay-bank-btn').textContent(), /กสิกรไทย/);
+  // บนมือถือเปิดเป็น bottom sheet แถวสูงอย่างน้อย 44px
+  await sheet().locator('#pay-bank-btn').click();
+  assert.equal(await page.locator('.picker--sheet').count(), 1);
+  const rowH = await page.locator('.picker__opt').first().evaluate((el) => el.getBoundingClientRect().height);
+  assert.ok(rowH >= 44, `row height ${rowH}`);
+  await page.locator('.picker__opt:has-text("กสิกรไทย")').click();
   await page.fill('#pay-account', '123-4-56789-0');
   const qrPath = join(tmp, 'qr.png');
   const p2 = await browser.newPage({ viewport: { width: 300, height: 300 } });
@@ -159,6 +185,54 @@ test('ช่องทางรับเงิน: กรอกผิดแจ้
   // คัดลอกเลขบัญชีอย่างเดียว
   await page.locator('#page-summary [data-action=copy-number][data-value="1234567890"]').click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '1234567890');
+});
+
+test('ลบรูป QR ต้องถามยืนยัน และ Esc ปิดแค่กล่องบนสุด', async () => {
+  await page.locator('#page-summary .pay-card [data-action=edit-payment]').first().click();
+  await sheet().locator('.qr-thumb').waitFor();
+  await sheet().locator('[data-qr-del]').click();
+  const dlg = page.locator('.dialog.is-open');
+  await dlg.waitFor();
+  assert.match(await dlg.textContent(), /ลบรูป QR นี้\?/);
+  assert.equal(await dlg.locator('[data-no]').textContent(), 'ไม่ เก็บไว้');
+  assert.equal(await dlg.locator('[data-yes]').textContent(), 'ใช่ ลบรูป');
+  // โฟกัสเริ่มที่ปุ่มปลอดภัย
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-no')), true);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.dialog.is-open').count(), 0);
+  assert.equal(await page.locator('.sheet.is-open').count(), 1, 'แผงข้างใต้ต้องยังเปิดอยู่');
+  assert.equal(await sheet().locator('.qr-thumb').count(), 1, 'กดไม่ -> รูปต้องยังอยู่');
+  // คืนโฟกัสไปปุ่มที่กด
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-qr-del')), true);
+  // รูปขยาย: Esc ปิดแค่รูป
+  await sheet().locator('.qr-thumb').click();
+  await page.locator('.img-zoom').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.img-zoom').count(), 0);
+  assert.equal(await page.locator('.sheet.is-open').count(), 1);
+  await sheet().locator('.sheet__foot [data-close]').click();
+  await closeAnim();
+  assert.match((await state()).members.find((m) => m.name === 'มิก').payment.qr, /^data:image/);
+});
+
+test('แผงบนมือถือ: ปุ่มเต็มความกว้าง ปุ่มหลักอยู่บน และปุ่มไม่ตกบรรทัด', async () => {
+  await page.click('.fab');
+  await sheet().locator('.sheet__foot').waitFor();
+  const [prim, sec] = await Promise.all([
+    sheet().locator('.sheet__foot .btn--primary').boundingBox(),
+    sheet().locator('.sheet__foot .btn--outline').boundingBox(),
+  ]);
+  assert.ok(prim.y < sec.y, 'ปุ่มหลักต้องอยู่บน');
+  assert.ok(prim.width > 300, 'ปุ่มเต็มความกว้าง');
+  const wrapped = await page.evaluate(() =>
+    [...document.querySelectorAll('.btn, .chip, .tab, .btn-clear, .top-link')]
+      .filter((b) => b.offsetParent && b.getBoundingClientRect().height > 60 && !b.classList.contains('tab'))
+      .map((b) => b.textContent.trim()),
+  );
+  assert.deepEqual(wrapped, []);
+  await page.keyboard.press('Escape');
+  await closeAnim();
 });
 
 test('ข้อมูลยังอยู่หลังรีโหลด (LocalStorage)', async () => {

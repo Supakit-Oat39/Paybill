@@ -3,13 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#BDEBD3" />
-  <meta name="description" content="หารค่าใช้จ่ายในกลุ่มเพื่อน แยกรายการ เลือกคนร่วมจ่าย สรุปใครต้องโอนให้ใคร" />
-  <title>หารบิล · Bill Splitter</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2323855D'/%3E%3Cpath d='M20 16h24v34l-4-3-4 3-4-3-4 3-4-3-4 3z' fill='white'/%3E%3Cpath d='M26 26h12M26 33h12M26 40h7' stroke='%2323855D' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#f6faf7" />
+  <meta name="description" content="หารบิลออนไลน์ฟรี หารค่าอาหาร ค่าเที่ยว ค่าที่พักกับเพื่อน แยกรายการ เลือกคนร่วมจ่าย คำนวณให้ว่าใครต้องโอนให้ใครเท่าไร พร้อมพร้อมเพย์ เลขบัญชี และ QR ไม่ต้องสมัคร ไม่ต้องลงแอป" />
+  <title>หารบิล คำนวณค่าใช้จ่ายกับเพื่อน ใครต้องโอนให้ใคร | Bill Splitter</title>
+  <meta name="claude:search" content="แอปหารบิลกับเพื่อนสำหรับมือถือ เพิ่มสมาชิกและรายการค่าใช้จ่าย เลือกคนร่วมจ่าย แล้วสรุปว่าใครต้องโอนให้ใครเท่าไร พร้อมช่องทางรับเงินพร้อมเพย์ เลขบัญชี และรูป QR ดีไซน์โทนเขียวมรกตกับชมพูราสเบอร์รี Bill splitter, expense sharing app." />
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="th_TH" />
+  <meta property="og:site_name" content="หารบิล · Bill Splitter" />
+  <meta property="og:title" content="หารบิลกับเพื่อน: คำนวณว่าใครต้องโอนให้ใครเท่าไร" />
+  <meta property="og:description" content="หารค่าอาหาร ค่าเที่ยว ค่าที่พัก แยกรายการ เลือกคนร่วมจ่าย สรุปยอดโอนพร้อมพร้อมเพย์และ QR ฟรี ไม่ต้องสมัคร" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"หารบิล · Bill Splitter","alternateName":["แอปหารบิล","Split bill"],"description":"เว็บแอปหารบิลกับเพื่อน หารค่าอาหาร ค่าเที่ยว ค่าที่พัก คำนวณว่าใครต้องโอนให้ใครเท่าไร พร้อมช่องทางรับเงินพร้อมเพย์และ QR","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":"th","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"THB"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -18,11 +26,11 @@
     <main class="page" id="page-bills" data-page="bills" aria-labelledby="bills-title">
       <header class="topbar">
         <div class="topbar__brand">
-          <span class="topbar__logo" aria-hidden="true">🧾</span>
-          <div>
-            <p class="topbar__eyebrow">หารบิลกับเพื่อน</p>
-            <h1 class="topbar__title" id="bills-title">รายการบิล</h1>
-          </div>
+          <span class="topbar__logo"><svg viewBox="0 0 64 64" aria-hidden="true"> <defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13a173"/><stop offset="1" stop-color="#075e41"/></linearGradient></defs>  <rect width="64" height="64" rx="16" fill="url(#lg1)"/>  <path d="M13 12h17v38l-2.83-2-2.84 2-2.83-2-2.83 2-2.84-2L13 50z" fill="#fff"/>  <path d="M34 15h17v38l-2.83-2-2.84 2-2.83-2-2.83 2-2.84-2L34 53z" fill="#bfebd6"/>  <path d="M18 21h8M18 28h8M18 35h5M39 24h8M39 31h8M39 38h5" stroke="#0b7a55" stroke-width="3" stroke-linecap="round" fill="none"/>  <circle cx="47" cy="47" r="9" fill="#b8325a" stroke="#fff" stroke-width="2.5"/>  <path d="M44.5 43.5h3.3a1.9 1.9 0 0 1 0 3.8h-3.3m0 0h3.7a1.9 1.9 0 0 1 0 3.8h-3.7zm0-3.8v7.6M46.4 42v1.5M46.4 51.1v1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/> </svg></span>
+          <h1 class="topbar__h1" id="bills-title">
+            <span class="topbar__eyebrow">หารบิลกับเพื่อน</span>
+            <span class="topbar__title">รายการบิล</span>
+          </h1>
         </div>
         <div class="topbar__actions">
           <button class="top-link" data-tab="summary">
@@ -42,19 +50,19 @@
             <p class="hero__label">ยอดรวมค่าใช้จ่ายทั้งหมด</p>
           </div>
           <svg class="hero__art" viewBox="0 0 120 104" aria-hidden="true" style="stroke:none">
-            <ellipse cx="62" cy="96" rx="48" ry="6" fill="#000" opacity=".06"/>
+            <ellipse cx="62" cy="96" rx="48" ry="6" fill="#000" opacity=".18"/>
             <path d="M54 8h46a6 6 0 0 1 6 6v70l-6.5-5-6.5 5-6.5-5-6.5 5-6.5-5-6.5 5-6.5-5L48 84V14a6 6 0 0 1 6-6z" fill="#fff"/>
             <rect x="58" y="22" width="30" height="5" rx="2.5" fill="#BDEBD3"/>
             <rect x="58" y="34" width="38" height="5" rx="2.5" fill="#CDE7FB"/>
             <rect x="58" y="46" width="24" height="5" rx="2.5" fill="#CDE7FB"/>
-            <rect x="58" y="60" width="38" height="7" rx="3.5" fill="#23855D" opacity=".85"/>
+            <rect x="58" y="60" width="38" height="7" rx="3.5" fill="#13a173"/>
             <g>
               <ellipse cx="30" cy="88" rx="20" ry="7" fill="#F2C35B"/>
               <rect x="10" y="78" width="40" height="10" fill="#F7D47E"/>
               <ellipse cx="30" cy="78" rx="20" ry="7" fill="#FFE3A3"/>
               <rect x="10" y="68" width="40" height="10" fill="#F7D47E"/>
               <ellipse cx="30" cy="68" rx="20" ry="7" fill="#FFE9B8"/>
-              <text x="30" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="#C9962E" font-family="Nunito, sans-serif">฿</text>
+              <text x="30" y="72" text-anchor="middle" font-size="10" font-weight="700" fill="#C9962E" font-family="Bai Jamjuree, sans-serif">฿</text>
             </g>
             <circle cx="104" cy="92" r="9" fill="#FFD0BD"/>
             <path d="M104 88.5c-1.6-2.4-5.2-1-4.3 1.6.6 1.8 4.3 4.6 4.3 4.6s3.7-2.8 4.3-4.6c.9-2.6-2.7-4-4.3-1.6z" fill="#E8735A"/>
@@ -65,7 +73,7 @@
           <span>🧾 <strong id="hero-items">0</strong> รายการ</span>
         </div>
         <div class="hero__actions">
-          <button class="btn btn--light" data-action="add-item">
+          <button class="btn btn--ghost-light" data-action="add-item">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             เพิ่มรายการ
           </button>
@@ -84,7 +92,7 @@
         <div class="section__head">
           <h2 id="members-title">สมาชิก <span class="count" id="members-count">0</span></h2>
           <div class="section__tools">
-          <button class="btn-clear" data-action="clear-members" id="clear-members" aria-label="ล้างสมาชิกทั้งหมด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>ล้าง</button>
+          <button class="btn-clear" data-action="clear-members" id="clear-members" aria-label="ล้างสมาชิกทั้งหมด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="btn-clear__text">ล้าง</span></button>
           <button class="btn btn--soft btn--sm" data-action="add-member">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             เพิ่มสมาชิก
@@ -98,7 +106,7 @@
         <div class="section__head">
           <h2 id="items-title">รายการค่าใช้จ่าย <span class="count" id="items-count">0</span></h2>
           <div class="section__tools">
-          <button class="btn-clear" data-action="clear-items" id="clear-items" aria-label="ล้างรายการค่าใช้จ่ายทั้งหมด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>ล้าง</button>
+          <button class="btn-clear" data-action="clear-items" id="clear-items" aria-label="ล้างรายการค่าใช้จ่ายทั้งหมด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="btn-clear__text">ล้าง</span></button>
           <button class="btn btn--soft btn--sm" data-action="add-item">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             เพิ่มรายการ
@@ -108,17 +116,27 @@
         <div class="items" id="items-list"></div>
       </section>
 
+      <section class="section howto" aria-labelledby="howto-title">
+        <h2 id="howto-title">หารบิลง่าย ๆ ใน 3 ขั้น</h2>
+        <ol>
+          <li><strong>เพิ่มเพื่อนในกลุ่ม</strong> ใส่ชื่อทุกคนที่หารค่าอาหาร ค่าเที่ยว หรือค่าที่พักด้วยกัน</li>
+          <li><strong>ใส่รายการค่าใช้จ่าย</strong> บอกราคา ใครจ่ายไปก่อน และใครร่วมหารบ้าง แบ่งกันจ่ายหลายคนก็ได้</li>
+          <li><strong>ดูว่าใครต้องโอนให้ใคร</strong> ระบบคำนวณยอดโอนให้ครบทุกสตางค์ แชร์สรุปพร้อมพร้อมเพย์ เลขบัญชี และ QR ให้เพื่อนได้ทันที</li>
+        </ol>
+        <p>ฟรี ไม่ต้องสมัคร ไม่ต้องลงแอป ข้อมูลเก็บในเครื่องของคุณเท่านั้น</p>
+      </section>
+
     </main>
 
     <!-- ================= หน้า 2: สรุปและคำนวณ ================= -->
     <main class="page" id="page-summary" data-page="summary" aria-labelledby="summary-title" hidden>
       <header class="topbar">
         <div class="topbar__brand">
-          <span class="topbar__logo" aria-hidden="true" style="background:var(--sky)">📊</span>
-          <div>
-            <p class="topbar__eyebrow">ใครต้องโอนให้ใคร</p>
-            <h1 class="topbar__title" id="summary-title">สรุปและคำนวณ</h1>
-          </div>
+          <span class="topbar__logo"><svg viewBox="0 0 64 64" aria-hidden="true"> <defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13a173"/><stop offset="1" stop-color="#075e41"/></linearGradient></defs>  <rect width="64" height="64" rx="16" fill="url(#lg2)"/>  <path d="M13 12h17v38l-2.83-2-2.84 2-2.83-2-2.83 2-2.84-2L13 50z" fill="#fff"/>  <path d="M34 15h17v38l-2.83-2-2.84 2-2.83-2-2.83 2-2.84-2L34 53z" fill="#bfebd6"/>  <path d="M18 21h8M18 28h8M18 35h5M39 24h8M39 31h8M39 38h5" stroke="#0b7a55" stroke-width="3" stroke-linecap="round" fill="none"/>  <circle cx="47" cy="47" r="9" fill="#b8325a" stroke="#fff" stroke-width="2.5"/>  <path d="M44.5 43.5h3.3a1.9 1.9 0 0 1 0 3.8h-3.3m0 0h3.7a1.9 1.9 0 0 1 0 3.8h-3.7zm0-3.8v7.6M46.4 42v1.5M46.4 51.1v1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/> </svg></span>
+          <h2 class="topbar__h1" id="summary-title">
+            <span class="topbar__eyebrow">ใครต้องโอนให้ใคร</span>
+            <span class="topbar__title">สรุปและคำนวณ</span>
+          </h2>
         </div>
         <button class="icon-btn" data-action="open-menu" aria-label="เมนูข้อมูล: สำรอง กู้คืน ล้างข้อมูล">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>

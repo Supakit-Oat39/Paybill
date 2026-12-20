@@ -79,6 +79,8 @@ const ICONS = {
   users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
   receipt: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2.5-1.8L13 21l-2.5-1.8L8 21l-2-1.5z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
 };
 
 function inferKind(name) {
@@ -151,6 +153,7 @@ function openSheet({ title, body = '', foot = '', tall = false, onClose, label }
     <div class="sheet__body">${body}</div>
     ${foot ? `<div class="sheet__foot">${foot}</div>` : ''}`;
   root.append(backdrop, el);
+  $('#toast-root').replaceChildren(); // toast เก่าไม่บังปุ่มในแผงที่เพิ่งเปิด
   const prevFocus = document.activeElement;
   let closed = false;
   const entry = {
@@ -187,9 +190,10 @@ function openSheet({ title, body = '', foot = '', tall = false, onClose, label }
 }
 
 /** หน้าต่างยืนยัน คืนค่า Promise<boolean> */
-function confirmDialog({ title, message, confirmText = 'ยืนยัน', cancelText = 'ยกเลิก', danger = true, requireCheck }) {
+function confirmDialog({ title, message, confirmText = 'ใช่ ยืนยัน', cancelText = 'ไม่ เก็บไว้', danger = true, requireCheck }) {
   return new Promise((resolve) => {
     const root = $('#sheet-root');
+    const prevFocus = document.activeElement;
     const backdrop = document.createElement('div');
     backdrop.className = 'backdrop';
     backdrop.style.zIndex = 60;
@@ -198,10 +202,12 @@ function confirmDialog({ title, message, confirmText = 'ยืนยัน', can
     el.style.zIndex = 61;
     el.setAttribute('role', 'alertdialog');
     el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'dlg-title');
+    el.setAttribute('aria-describedby', 'dlg-msg');
     el.innerHTML = `
       <div class="dialog__icon ${danger ? '' : 'dialog__icon--info'}">${danger ? ICONS.warn : ICONS.info}</div>
-      <h3>${esc(title)}</h3>
-      <p>${esc(message)}</p>
+      <h3 id="dlg-title">${esc(title)}</h3>
+      <p id="dlg-msg">${esc(message)}</p>
       ${requireCheck ? `<label class="radio-card" style="margin-top:12px"><input type="checkbox" data-req /><span>${esc(requireCheck)}</span></label>` : ''}
       <div class="dialog__actions">
         <button class="btn btn--outline" data-no>${esc(cancelText)}</button>
@@ -224,6 +230,7 @@ function confirmDialog({ title, message, confirmText = 'ยืนยัน', can
         el.remove();
         backdrop.remove();
       }, 200);
+      if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus({ preventScroll: true });
       resolve(v);
     }
     const req = $('[data-req]', el);
@@ -238,6 +245,148 @@ function confirmDialog({ title, message, confirmText = 'ยืนยัน', can
     });
   });
 }
+
+/**
+ * Dropdown ที่เข้ากับ UI (แทน <select> ของเบราว์เซอร์)
+ * ค่าเก็บใน <input type="hidden" id={id}> อ่านด้วย .value และยิง event 'change' เมื่อเปลี่ยน
+ */
+function selectHtml({ id, label, options, value = '', placeholder = '' }) {
+  const cur = options.find((o) => o.value === value);
+  const shown = cur ? cur.label : placeholder;
+  return `<div class="cselect" data-cselect data-label="${esc(label)}" data-placeholder="${esc(placeholder)}" data-options="${esc(JSON.stringify(options))}">
+    <button type="button" class="select cselect__btn" id="${esc(id)}-btn" aria-haspopup="listbox" aria-expanded="false">
+      <span class="cselect__value ${cur ? '' : 'is-placeholder'}">${esc(shown)}</span>${ICONS.chevron}
+    </button>
+    <input type="hidden" id="${esc(id)}" value="${esc(cur ? cur.value : '')}" />
+  </div>`;
+}
+
+let pickerSeq = 0;
+function openPicker(btn) {
+  const box = btn.closest('[data-cselect]');
+  const hidden = $('input[type="hidden"]', box);
+  const options = JSON.parse(box.dataset.options);
+  const asSheet = !window.matchMedia('(min-width: 560px)').matches;
+  const uid = `pk${++pickerSeq}`;
+  let active = Math.max(0, options.findIndex((o) => o.value === hidden.value));
+
+  const backdrop = document.createElement('div');
+  backdrop.className = `picker-backdrop ${asSheet ? 'picker-backdrop--sheet' : ''}`;
+  const el = document.createElement('div');
+  el.className = `picker ${asSheet ? 'picker--sheet' : ''}`;
+  el.innerHTML = `
+    <div class="picker__head"><h2 id="${uid}-t">${esc(box.dataset.label)}</h2>
+      <button type="button" class="icon-btn icon-btn--plain icon-btn--sm" data-pk-close aria-label="ปิด">${ICONS.close}</button></div>
+    <div class="picker__list" role="listbox" tabindex="0" aria-label="${esc(box.dataset.label)}">
+      ${options
+        .map(
+          (o, i) =>
+            `<div class="picker__opt" role="option" id="${uid}-${i}" data-i="${i}" aria-selected="${o.value === hidden.value}"><span>${esc(o.label)}</span>${ICONS.tick}</div>`,
+        )
+        .join('')}
+    </div>`;
+  $('#sheet-root').append(backdrop, el);
+  const list = $('.picker__list', el);
+  const opts = $$('.picker__opt', el);
+
+  if (!asSheet) {
+    // วางใต้ปุ่ม ถ้าที่ข้างล่างไม่พอให้เปิดขึ้นข้างบน ความสูงพอดีกับที่ว่าง
+    const r = btn.getBoundingClientRect();
+    const gap = 6;
+    const below = window.innerHeight - r.bottom - gap - 8;
+    const above = r.top - gap - 8;
+    const want = Math.min(320, list.scrollHeight + 2);
+    const down = below >= want || below >= above;
+    const h = Math.max(120, Math.min(want, down ? below : above));
+    Object.assign(el.style, { left: `${r.left}px`, width: `${r.width}px`, maxHeight: `${h}px` });
+    if (down) el.style.top = `${r.bottom + gap}px`;
+    else el.style.bottom = `${window.innerHeight - r.top + gap}px`;
+  }
+
+  const setActive = (i) => {
+    active = Math.max(0, Math.min(options.length - 1, i));
+    opts.forEach((o, k) => o.classList.toggle('is-active', k === active));
+    list.setAttribute('aria-activedescendant', `${uid}-${active}`);
+    opts[active]?.scrollIntoView({ block: 'nearest' });
+  };
+  let closed = false;
+  const entry = {
+    el,
+    close() {
+      if (closed) return;
+      closed = true;
+      const i = stack.indexOf(entry);
+      if (i >= 0) stack.splice(i, 1);
+      el.remove();
+      backdrop.remove();
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus({ preventScroll: true });
+    },
+  };
+  const choose = (i) => {
+    const o = options[i];
+    hidden.value = o.value;
+    const v = $('.cselect__value', btn);
+    v.textContent = o.label;
+    v.classList.remove('is-placeholder');
+    entry.close();
+    hidden.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  let typed = '';
+  let typedAt = 0;
+  list.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') setActive(active + 1);
+    else if (e.key === 'ArrowUp') setActive(active - 1);
+    else if (e.key === 'Home') setActive(0);
+    else if (e.key === 'End') setActive(options.length - 1);
+    else if (e.key === 'PageDown') setActive(active + 8);
+    else if (e.key === 'PageUp') setActive(active - 8);
+    else if (e.key === 'Enter' || e.key === ' ') choose(active);
+    else if (e.key === 'Tab') return entry.close();
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // พิมพ์ตัวอักษรเพื่อกระโดดไปตัวเลือกที่ขึ้นต้นด้วยคำนั้น
+      const now = Date.now();
+      typed = now - typedAt > 700 ? e.key : typed + e.key;
+      typedAt = now;
+      const q = typed.toLowerCase();
+      const start = typed.length === 1 ? active + 1 : active;
+      for (let k = 0; k < options.length; k++) {
+        const idx = (start + k) % options.length;
+        if (options[idx].label.toLowerCase().startsWith(q)) {
+          setActive(idx);
+          break;
+        }
+      }
+    } else return;
+    e.preventDefault();
+  });
+  list.addEventListener('click', (e) => {
+    const o = e.target.closest('.picker__opt');
+    if (o) choose(Number(o.dataset.i));
+  });
+  list.addEventListener('mousemove', (e) => {
+    const o = e.target.closest('.picker__opt');
+    if (o && Number(o.dataset.i) !== active) setActive(Number(o.dataset.i));
+  });
+  $('[data-pk-close]', el).addEventListener('click', () => entry.close());
+  backdrop.addEventListener('click', () => entry.close());
+  stack.push(entry);
+  btn.setAttribute('aria-expanded', 'true');
+  setActive(active);
+  list.focus({ preventScroll: true });
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.cselect__btn');
+  if (btn) openPicker(btn);
+});
+document.addEventListener('keydown', (e) => {
+  const btn = e.target.closest?.('.cselect__btn');
+  if (btn && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    openPicker(btn);
+  }
+});
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && stack.length) {
@@ -303,7 +452,7 @@ function renderBills() {
         })
         .join('')
     : `<div class="empty"><div class="empty__emoji" aria-hidden="true">🍜</div><p>ยังไม่มีรายการค่าใช้จ่าย<br/>เพิ่มรายการแรกได้เลย</p>
-        <button class="btn btn--primary btn--sm" data-action="add-item">${ICONS.plus} เพิ่มรายการ</button></div>`;
+        <button class="btn btn--soft btn--sm" data-action="add-item">${ICONS.plus} เพิ่มรายการ</button></div>`;
 }
 
 // ====================== render: summary page ======================
@@ -319,7 +468,7 @@ function paymentCardHtml() {
   if (!ids.length) return '';
   return `<section class="card" aria-labelledby="t-pay">
     <div class="card__head"><h3 class="card__title" id="t-pay">ช่องทางรับเงิน</h3>
-      ${state.members.some((m) => hasPayment(m.payment)) ? `<button class="btn-clear" data-action="clear-payments" aria-label="ล้างช่องทางรับเงินทั้งหมด">${ICONS.trash}ล้าง</button>` : ''}</div>
+      ${state.members.some((m) => hasPayment(m.payment)) ? `<button class="btn-clear" data-action="clear-payments" aria-label="ล้างช่องทางรับเงินทั้งหมด">${ICONS.trash}<span class="btn-clear__text">ล้าง</span></button>` : ''}</div>
     <div class="pay-list">
       ${ids
         .map((id) => {
@@ -517,19 +666,25 @@ function paymentFieldsHtml(p = {}) {
   return `
     <div class="field">
       <label class="field__label" for="pay-promptpay">พร้อมเพย์ <span class="field__hint">เบอร์มือถือหรือเลขบัตรประชาชน</span></label>
-      <input class="input" id="pay-promptpay" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(p.promptpay ? formatPromptPay(p.promptpay) : '')}" />
+      <input class="input" id="pay-promptpay" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="เช่น 081-234-5678" value="${esc(p.promptpay ? formatPromptPay(p.promptpay) : '')}" />
     </div>
     <div class="field">
-      <label class="field__label" for="pay-bank">ธนาคาร</label>
-      <select class="select" id="pay-bank">
-        <option value="">— ไม่ระบุ —</option>
-        ${BANKS.map((b) => `<option ${p.bank === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
-        ${p.bank && !BANKS.includes(p.bank) ? `<option selected>${esc(p.bank)}</option>` : ''}
-      </select>
+      <label class="field__label" for="pay-bank-btn">ธนาคาร</label>
+      ${selectHtml({
+        id: 'pay-bank',
+        label: 'ธนาคาร',
+        value: p.bank || '',
+        placeholder: 'เลือกธนาคาร (ไม่บังคับ)',
+        options: [
+          { value: '', label: 'ไม่ระบุ' },
+          ...BANKS.map((b) => ({ value: b, label: b })),
+          ...(p.bank && !BANKS.includes(p.bank) ? [{ value: p.bank, label: p.bank }] : []),
+        ],
+      })}
     </div>
     <div class="field">
       <label class="field__label" for="pay-account">เลขบัญชี</label>
-      <input class="input" id="pay-account" inputmode="numeric" autocomplete="off" maxlength="20" value="${esc(p.account ? formatAccount(p.account) : '')}" />
+      <input class="input" id="pay-account" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="เช่น 123-4-56789-0" value="${esc(p.account ? formatAccount(p.account) : '')}" />
     </div>
     <div class="field">
       <span class="field__label">รูป QR Code รับเงิน</span>
@@ -561,11 +716,18 @@ function bindPaymentFields(root, initial = {}) {
       toast(err.message, 'error');
     }
   });
-  box.addEventListener('click', (e) => {
-    if (e.target.closest('[data-qr-del]')) {
-      qr = '';
-      draw();
-    }
+  box.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-qr-del]')) return;
+    const ok = await confirmDialog({
+      title: 'ลบรูป QR นี้?',
+      message: 'รูป QR จะหายจากฟอร์ม และถูกลบจริงเมื่อกด "บันทึก" (ถ้ากดยกเลิกฟอร์ม รูปเดิมยังอยู่)',
+      confirmText: 'ใช่ ลบรูป',
+      cancelText: 'ไม่ เก็บไว้',
+    });
+    if (!ok) return;
+    qr = '';
+    draw();
+    $('[data-qr-file]', box)?.closest('label')?.focus?.();
   });
   return () => ({
     promptpay: $('#pay-promptpay', root).value,
@@ -672,9 +834,9 @@ async function deleteMemberFlow(id) {
   const usage = getMemberUsage(state, id);
   if (!usage.isUsed) {
     const ok = await confirmDialog({
-      title: `ลบ "${m.name}" ?`,
-      message: 'สมาชิกคนนี้ยังไม่อยู่ในรายการใด ลบได้ทันที',
-      confirmText: 'ลบสมาชิก',
+      title: `ลบ "${m.name}" ออกจากกลุ่ม?`,
+      message: 'สมาชิกคนนี้ยังไม่อยู่ในรายการใด ลบแล้วยอดของคนอื่นไม่เปลี่ยน',
+      confirmText: `ใช่ ลบ ${m.name}`,
     });
     if (ok) commit(removeMember(state, id).state, `ลบ ${m.name} แล้ว`);
     return;
@@ -709,8 +871,8 @@ async function deleteMemberFlow(id) {
           ${usage.soleParticipantIn.length ? `<br/>⚠️ ${usage.soleParticipantIn.length} รายการที่มีเขาคนเดียวจะถูกลบ: ${usage.soleParticipantIn.map((x) => esc(x.name)).join(', ')}` : ''}</small>
           ${
             needTarget && canDetach
-              ? `<div class="field" style="margin:10px 0 0"><label class="field__label" for="pay-target">ยอดที่ ${esc(m.name)} จ่ายไปแล้ว ${formatMoney(paidTotal)} บาท ให้ย้ายเป็นของ</label>
-                 <select class="select" id="pay-target">${others.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></div>`
+              ? `<div class="field" style="margin:10px 0 0"><label class="field__label" for="pay-target-btn">ยอดที่ ${esc(m.name)} จ่ายไปแล้ว ${formatMoney(paidTotal)} บาท ให้ย้ายเป็นของ</label>
+                 ${selectHtml({ id: 'pay-target', label: 'ย้ายยอดที่จ่ายไปแล้วเป็นของ', value: others[0].id, options: others.map((o) => ({ value: o.id, label: o.name })) })}</div>`
               : ''
           }
         </span>
@@ -720,7 +882,7 @@ async function deleteMemberFlow(id) {
         <span><strong>ลบรายการที่เกี่ยวข้องทั้งหมด</strong><small>ลบ ${usage.involved.length} รายการด้านบนออกด้วย</small></span>
       </label>
       <div id="del-err"></div>`,
-    foot: `<button class="btn btn--outline" data-close>ยกเลิกการลบ</button><button class="btn btn--danger" data-confirm>ลบสมาชิก</button>`,
+    foot: `<button class="btn btn--outline" data-close>ไม่ เก็บไว้</button><button class="btn btn--danger" data-confirm>ใช่ ลบ ${esc(m.name)}</button>`,
   });
   $('[data-confirm]', sh.el).addEventListener('click', () => {
     const strategy = $('input[name="del-strategy"]:checked', sh.el)?.value;
@@ -750,6 +912,7 @@ function needMembersFirst() {
     title: 'ยังไม่มีสมาชิก',
     message: 'กรุณาเพิ่มสมาชิกก่อน จึงจะเลือกผู้ร่วมรับผิดชอบและผู้จ่ายได้',
     confirmText: 'เพิ่มสมาชิก',
+    cancelText: 'ไว้ทีหลัง',
     danger: false,
   }).then((ok) => ok && openAddMember());
   return true;
@@ -773,15 +936,15 @@ function openItemForm(itemId) {
       <form id="item-form" novalidate>
         <div class="field">
           <label class="field__label" for="item-name">ชื่อรายการ</label>
-          <input class="input" id="item-name" maxlength="80" placeholder="เช่น อาหาร, เครื่องดื่ม" value="${esc(existing?.name || '')}" autocomplete="off" />
+          <input class="input" id="item-name" maxlength="80" placeholder="เช่น หมูกระทะ, ค่าแท็กซี่" value="${esc(existing?.name || '')}" autocomplete="off" />
         </div>
         <div class="field">
           <label class="field__label" for="item-amount">ราคา (บาท)</label>
-          <div class="input-prefix"><span>฿</span><input class="input input--money" id="item-amount" inputmode="decimal" placeholder="0.00" value="${existing ? toInputValue(existing.amount) : ''}" autocomplete="off" /></div>
+          <div class="input-prefix"><span>฿</span><input class="input input--money" id="item-amount" inputmode="decimal" placeholder="เช่น 1,250.00" value="${existing ? toInputValue(existing.amount) : ''}" autocomplete="off" /></div>
         </div>
         <div class="field">
           <div class="field__label"><span>ผู้ร่วมรับผิดชอบ</span>
-            <span class="chip-tools"><button type="button" class="btn btn--soft btn--sm" data-all>เลือกทั้งหมด</button><button type="button" class="btn btn--outline btn--sm" data-none>ยกเลิกทั้งหมด</button></span></div>
+            <span class="chip-tools"><button type="button" class="btn btn--soft btn--sm" data-all>เลือกทั้งหมด</button><button type="button" class="btn btn--outline btn--sm" data-none>ไม่เลือกใคร</button></span></div>
           <div class="chips" id="part-chips" role="group" aria-label="ผู้ร่วมรับผิดชอบ"></div>
           <div class="split-info" id="split-info" aria-live="polite"></div>
         </div>
@@ -920,7 +1083,11 @@ function openItemForm(itemId) {
       if (rest > 0) draft.multi.set(id, toInputValue(rest));
       renderPayers();
     } else if (t.hasAttribute('data-del')) {
-      confirmDialog({ title: `ลบ "${existing.name}" ?`, message: 'รายการนี้จะถูกลบและสรุปผลจะคำนวณใหม่', confirmText: 'ลบรายการ' }).then(
+      confirmDialog({
+        title: `ลบ "${existing.name}" ?`,
+        message: `รายการ ${formatMoney(existing.amount)} บาทจะถูกลบ และยอดที่แต่ละคนต้องโอนจะคำนวณใหม่`,
+        confirmText: 'ใช่ ลบรายการ',
+      }).then(
         (ok) => {
           if (!ok) return;
           sh.close();
@@ -1017,7 +1184,8 @@ async function doImportFile(file) {
     const ok = await confirmDialog({
       title: 'กู้คืนข้อมูลจากไฟล์?',
       message: `ไฟล์มีสมาชิก ${r.state.members.length} คน และ ${r.state.items.length} รายการ\nข้อมูลปัจจุบัน (${state.members.length} คน, ${state.items.length} รายการ) จะถูกแทนที่`,
-      confirmText: 'แทนที่ข้อมูล',
+      confirmText: 'ใช่ แทนที่ข้อมูล',
+      cancelText: 'ไม่ เก็บข้อมูลเดิม',
     });
     if (!ok) return;
     commit(r.state, 'กู้คืนข้อมูลแล้ว');
@@ -1035,7 +1203,7 @@ async function doClearMembers() {
     message: k
       ? `สมาชิก ${n} คนจะถูกลบ และรายการค่าใช้จ่าย ${k} รายการจะถูกลบไปด้วย เพราะทุกรายการต้องมีสมาชิก`
       : `สมาชิก ${n} คนจะถูกลบ`,
-    confirmText: 'ล้างสมาชิก',
+    confirmText: 'ใช่ ล้างสมาชิก',
   });
   if (ok) commit(clearMembers(state), 'ล้างสมาชิกแล้ว');
 }
@@ -1044,7 +1212,7 @@ async function doClearItems() {
   const ok = await confirmDialog({
     title: 'ล้างรายการทั้งหมด?',
     message: `รายการค่าใช้จ่าย ${state.items.length} รายการจะถูกลบ ส่วนสมาชิกยังอยู่ครบ`,
-    confirmText: 'ล้างรายการ',
+    confirmText: 'ใช่ ล้างรายการ',
   });
   if (ok) commit(clearItems(state), 'ล้างรายการแล้ว');
 }
@@ -1053,7 +1221,7 @@ async function doClearPayments() {
   const ok = await confirmDialog({
     title: 'ล้างช่องทางรับเงิน?',
     message: 'พร้อมเพย์ บัญชีธนาคาร และรูป QR ของทุกคนจะถูกลบ ส่วนสมาชิกและรายการยังอยู่ครบ',
-    confirmText: 'ล้างช่องทางรับเงิน',
+    confirmText: 'ใช่ ล้างช่องทางรับเงิน',
   });
   if (ok) commit(clearPayments(state), 'ล้างช่องทางรับเงินแล้ว');
 }
@@ -1066,7 +1234,7 @@ async function doClearAll() {
   const ok = await confirmDialog({
     title: 'ล้างข้อมูลทั้งหมด?',
     message: `สมาชิก ${state.members.length} คน และรายการ ${state.items.length} รายการจะถูกลบถาวร ไม่สามารถกู้คืนได้ (ยกเว้นมีไฟล์สำรอง)`,
-    confirmText: 'ล้างข้อมูลทั้งหมด',
+    confirmText: 'ใช่ ล้างทั้งหมด',
     requireCheck: 'ฉันเข้าใจว่าข้อมูลทั้งหมดจะถูกลบถาวร',
   });
   if (ok) commit(clearAll(), 'ล้างข้อมูลทั้งหมดแล้ว');
@@ -1111,9 +1279,24 @@ document.addEventListener('click', async (e) => {
     z.className = 'img-zoom';
     z.setAttribute('role', 'dialog');
     z.setAttribute('aria-label', 'รูปขยาย แตะเพื่อปิด');
+    z.setAttribute('aria-modal', 'true');
+    z.tabIndex = -1;
     z.innerHTML = `<img src="${zoom.src}" alt="${esc(zoom.alt)}" />`;
-    z.addEventListener('click', () => z.remove());
+    const entry = {
+      el: z,
+      close() {
+        const i = stack.indexOf(entry);
+        if (i >= 0) stack.splice(i, 1);
+        z.remove();
+        lockScroll();
+        zoom.focus?.({ preventScroll: true });
+      },
+    };
+    z.addEventListener('click', () => entry.close());
     document.body.appendChild(z);
+    stack.push(entry);
+    lockScroll();
+    z.focus();
     return;
   }
   const tab = e.target.closest('[data-tab]');
