@@ -235,6 +235,32 @@ test('แผงบนมือถือ: ปุ่มเต็มความก
   await closeAnim();
 });
 
+test('responsive: ไม่ล้นจอทุกขนาด, จอคอมมีเมนูซ้าย 2 คอลัมน์ และฟอร์มเปิดเป็นแผงด้านขวา', async () => {
+  for (const w of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    for (const tab of ['bills', 'summary']) {
+      await page.evaluate((t) => document.querySelector(`.tab[data-tab=${t}]`).click(), tab);
+      const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      assert.ok(sw <= cw, `${w}px ${tab}: ล้นจอ ${sw} > ${cw}`);
+      const amount = await page.locator('.hero__amount').evaluate((el) => el.offsetParent ? el.getBoundingClientRect().height : 0);
+      assert.ok(amount < 70, `${w}px: ยอดเงินตกบรรทัด`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => document.querySelector('.tab[data-tab=bills]').click());
+  const nav = await page.locator('.tabbar').boundingBox();
+  assert.ok(nav.x === 0 && nav.height >= 880 && nav.width < 300, 'เมนูต้องเป็นแถบซ้ายเต็มความสูง');
+  const [side, main] = await Promise.all([page.locator('.col-side').boundingBox(), page.locator('.col-main').boundingBox()]);
+  assert.ok(main.x > side.x + side.width - 1 && Math.abs(main.y - side.y) < 5, 'หน้ารายการบิลต้องเป็น 2 คอลัมน์');
+  await page.locator('.item').first().click();
+  await closeAnim();
+  const sh = await sheet().boundingBox();
+  assert.ok(Math.round(sh.x + sh.width) === 1280 && sh.y === 0 && sh.height === 900, 'ฟอร์มต้องเป็นแผงด้านขวาเต็มความสูง');
+  await page.keyboard.press('Escape');
+  await closeAnim();
+  await page.setViewportSize({ width: 390, height: 844 });
+});
+
 test('ข้อมูลยังอยู่หลังรีโหลด (LocalStorage)', async () => {
   await page.reload();
   const s = await state();

@@ -35,7 +35,7 @@
           </h1>
         </div>
         <div class="topbar__actions">
-          <button class="top-link" data-tab="summary">
+          <button class="top-link top-link--mobile" data-tab="summary">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
             สรุปผล
           </button>
@@ -45,6 +45,8 @@
         </div>
       </header>
 
+      <div class="bills-cols">
+      <div class="col-side">
       <section class="hero" aria-label="ภาพรวม">
         <div class="hero__top">
           <div>
@@ -103,7 +105,9 @@
         </div>
         <div class="members" id="members-list"></div>
       </section>
+      </div>
 
+      <div class="col-main">
       <section class="section" aria-labelledby="items-title">
         <div class="section__head">
           <h2 id="items-title">รายการค่าใช้จ่าย <span class="count" id="items-count">0</span></h2>
@@ -127,6 +131,8 @@
         </ol>
         <p>ฟรี ไม่ต้องสมัคร ไม่ต้องลงแอป ข้อมูลเก็บในเครื่องของคุณเท่านั้น</p>
       </section>
+      </div>
+      </div>
 
     </main>
 
@@ -149,12 +155,14 @@
 
     <!-- ================= เมนูด้านล่าง ================= -->
     <nav class="tabbar" aria-label="เมนูหลัก">
+      <div class="tabbar__brand" aria-hidden="true"><svg viewBox="0 0 64 64">  <defs><linearGradient id="lg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#13a173"/><stop offset="1" stop-color="#075e41"/></linearGradient></defs>   <rect width="64" height="64" rx="16" fill="url(#lg3)"/>   <path d="M13 12h17v38l-2.83-2-2.84 2-2.83-2-2.83 2-2.84-2L13 50z" fill="#fff"/>   <path d="M34 15h17v38l-2.83-2-2.84 2-2.83-2-2.83 2-2.84-2L34 53z" fill="#bfebd6"/>   <path d="M18 21h8M18 28h8M18 35h5M39 24h8M39 31h8M39 38h5" stroke="#0b7a55" stroke-width="3" stroke-linecap="round" fill="none"/>   <circle cx="47" cy="47" r="9" fill="#b8325a" stroke="#fff" stroke-width="2.5"/>   <path d="M44.5 43.5h3.3a1.9 1.9 0 0 1 0 3.8h-3.3m0 0h3.7a1.9 1.9 0 0 1 0 3.8h-3.7zm0-3.8v7.6M46.4 42v1.5M46.4 51.1v1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/> </svg><span>หารบิล</span></div>
       <button class="tab is-active" data-tab="bills" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-2.5-1.8L13 21l-2.5-1.8L8 21l-2-1.5z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
         <span>รายการบิล</span>
       </button>
       <button class="fab" data-action="add-item" aria-label="เพิ่มรายการค่าใช้จ่าย">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="fab__text" aria-hidden="true">เพิ่มรายการ</span>
       </button>
       <button class="tab" data-tab="summary">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>

@@ -411,7 +411,9 @@ function payerText(item) {
 }
 
 function renderBills() {
-  $('#hero-total').textContent = formatMoney(summary.total);
+  const totalText = formatMoney(summary.total);
+  $('#hero-total').textContent = totalText;
+  $('#hero-total').parentElement.toggleAttribute('data-long', totalText.length > 9); // ยอดหลักแสน+ ย่อตัวให้พอดี
   $('#hero-members').textContent = state.members.length;
   $('#hero-items').textContent = state.items.length;
   $('#members-count').textContent = state.members.length;
@@ -551,7 +553,8 @@ function renderSummary() {
         : ''
     }
 
-    <section class="card" style="margin-top:14px" aria-labelledby="t-transfer">
+    <div class="sum-cols"><div class="sum-col">
+    <section class="card" aria-labelledby="t-transfer">
       <h3 class="card__title" id="t-transfer">ใครต้องโอนให้ใคร <span class="count">${s.transfers.length}</span></h3>
       ${
         s.transfers.length
@@ -571,6 +574,7 @@ function renderSummary() {
     </section>
 
     ${paymentCardHtml()}
+    </div><div class="sum-col">
 
     <section class="card" aria-labelledby="t-status">
       <h3 class="card__title" id="t-status">สถานะของแต่ละคน</h3>
@@ -608,6 +612,7 @@ function renderSummary() {
         <div><span style="background:var(--muted)"></span>ผลต่างสุทธิ = ยอดจ่ายจริง − ยอดจ่ายทั้งหมด</div>
       </div>
     </section>
+    </div></div>
 
     <div class="copy-bar">
       <button class="btn btn--primary" data-action="share-summary">${ICONS.share} แชร์สรุปผล</button>
